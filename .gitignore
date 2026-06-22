@@ -1,0 +1,28 @@
+# Simulation / build artifacts
+simulation/*.out
+simulation/*.vvp
+simulation/sim_log.txt
+waveforms/*.vcd
+build/
+
+# Vivado / Yosys / nextpnr junk
+*.jou
+*.log
+*.str
+.Xil/
+*.runs/
+*.cache/
+*.hw/
+*.sim/
+*.srcs/.Xil
+vivado*.backup.jou
+vivado*.backup.log
+*.json
+*.bit
+*.bin
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
