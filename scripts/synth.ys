@@ -1,0 +1,12 @@
+# =====================================================================
+# synth.ys — Yosys synthesis script (generic Xilinx target)
+# Run:  yosys scripts/synth.ys
+# For iCE40 boards, swap synth_xilinx for: synth_ice40 -top top
+# =====================================================================
+read_verilog -I rtl rtl/clk_en.v rtl/debounce_sync.v rtl/timer.v rtl/traffic_fsm.v rtl/top.v
+hierarchy -top top
+proc; opt; fsm; opt
+synth_xilinx -flatten -top top
+stat
+write_json build/traffic.json
+write_verilog -noattr build/traffic_synth.v
