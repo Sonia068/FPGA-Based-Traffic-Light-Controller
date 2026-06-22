@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Light Controller — Cabinet Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt:#14171a;
+    --panel:#1c1f23;
+    --panel-2:#21252a;
+    --line:#2c3036;
+    --line-soft:#252a2f;
+    --ink:#e9e7df;
+    --ink-dim:#9a988f;
+    --ink-faint:#6b6a63;
+    --red:#e7423c;
+    --amber:#f5a623;
+    --green:#2fa84f;
+    --off:#2a2620;
+    --lcd:#39e87a;
+    --lcd-dim:#1d6b3a;
+    --info:#3d8bd4;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--asphalt);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 64px;}
+
+  .masthead{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;margin-bottom:20px;
+    flex-wrap:wrap;gap:12px;
+  }
+  .masthead h1{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    font-size:34px;
+    letter-spacing:0.01em;
+    margin:0;
+    text-transform:uppercase;
+  }
+  .masthead .sub{
+    font-size:13px;color:var(--ink-dim);margin-top:2px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .unit-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;color:var(--ink-faint);
+    border:1px solid var(--line);
+    padding:5px 10px;border-radius:4px;
+    white-space:nowrap;
+  }
+
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;}
+  @media(max-width:880px){.grid{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 20px 20px;
+  }
+  .panel h2{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:600;font-size:15px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--ink-dim);
+    margin:0 0 14px;
+  }
+
+  /* ---- intersection view ---- */
+  .stage{
+    position:relative;
+    background:#1a1d20;
+    border:1px solid var(--line-soft);
+    border-radius:8px;
+    aspect-ratio:1/1;
+    overflow:hidden;
+  }
+  .stage svg{width:100%;height:100%;display:block;}
+
+  /* ---- cabinet readout ---- */
+  .cabinet{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:14px 16px;
+    margin-bottom:16px;
+  }
+  .cabinet-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .cabinet-row:last-child{margin-bottom:0;}
+  .cabinet-label{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;}
+  .lcd{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--lcd);
+    background:#0c130e;
+    border:1px solid #18351f;
+    border-radius:4px;
+    padding:10px 12px;
+    font-size:18px;
+    letter-spacing:0.03em;
+    margin-top:4px;
+  }
+  .lcd .dim{color:var(--lcd-dim);}
+  .timerbar{height:6px;background:#0c130e;border-radius:3px;overflow:hidden;margin-top:8px;border:1px solid #18351f;}
+  .timerbar > div{height:100%;background:var(--lcd);width:0%;transition:width .15s linear;}
+
+  /* ---- controls ---- */
+  .ctrl-group{margin-bottom:16px;}
+  .ctrl-group:last-child{margin-bottom:0;}
+  .ctrl-title{font-size:12px;color:var(--ink-dim);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line-soft);}
+  .switch-row:first-of-type{border-top:none;}
+  .switch-row label{font-size:13.5px;color:var(--ink);}
+  .switch-row .desc{font-size:11.5px;color:var(--ink-faint);display:block;margin-top:1px;}
+
+  .toggle{
+    appearance:none;-webkit-appearance:none;
+    width:40px;height:22px;border-radius:11px;
+    background:var(--off);border:1px solid var(--line);
+    position:relative;cursor:pointer;outline:none;flex-shrink:0;
+    transition:background .15s;
+  }
+  .toggle::after{
+    content:'';position:absolute;top:2px;left:2px;
+    width:16px;height:16px;border-radius:50%;
+    background:#8a8a82;transition:transform .15s, background .15s;
+  }
+  .toggle:checked{background:#1d3a22;border-color:var(--green);}
+  .toggle:checked::after{transform:translateX(18px);background:var(--green);}
+  .toggle.danger:checked{background:#3a1d1d;border-color:var(--red);}
+  .toggle.danger:checked::after{background:var(--red);}
+  .toggle.warn:checked{background:#3a2f15;border-color:var(--amber);}
+  .toggle.warn:checked::after{background:var(--amber);}
+
+  button.btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    background:var(--panel-2);
+    color:var(--ink);
+    border:1px solid var(--line);
+    border-radius:5px;
+    padding:8px 12px;
+    cursor:pointer;
+  }
+  button.btn:hover{border-color:var(--ink-faint);}
+  button.btn:active{transform:scale(0.98);}
+  button.btn.primary{border-color:var(--info);color:#bcdcfb;}
+  button.btn.full{width:100%;}
+
+  .speed-row{display:flex;align-items:center;gap:10px;margin-top:6px;}
+  .speed-row input[type=range]{flex:1;accent-color:var(--lcd);}
+  .speed-row span{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-dim);min-width:34px;text-align:right;}
+
+  /* ---- log ---- */
+  .log{
+    margin-top:20px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 18px 16px;
+  }
+  .log h2{margin:0 0 10px;}
+  .log-body{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    color:var(--ink-dim);
+    max-height:170px;
+    overflow-y:auto;
+    display:flex;flex-direction:column-reverse;
+  }
+  .log-body div{padding:3px 0;border-bottom:1px solid var(--line-soft);}
+  .log-body div span{color:var(--lcd);}
+  .log-body div.flag{color:var(--amber);}
+  .log-body div.flag span{color:var(--amber);}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">
+    Interactive dashboard simulating the 4-way FPGA traffic light controller FSM, with a live intersection view, a controller-cabinet status readout, input switches for vehicle, pedestrian, emergency, and night-mode demand, and an event log.
+  </h2>
+
+  <div class="masthead">
+    <div>
+      <h1>Traffic light controller — cabinet dashboard</h1>
+      <div class="sub">Software model of rtl/traffic_fsm.v · 10 Hz tick domain · no FPGA hardware required</div>
+    </div>
+    <div class="unit-tag">UNIT 04A · MAIN=NS</div>
+  </div>
+
+  <div class="grid">
+
+    <div class="panel">
+      <h2>Intersection view</h2>
+      <div class="stage">
+        <svg id="stage-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="400" height="400" fill="#1a1d20"/>
+          <rect x="0" y="150" width="400" height="100" fill="#26292d"/>
+          <rect x="150" y="0" width="100" height="400" fill="#26292d"/>
+          <g stroke="#3a3e44" stroke-width="2" stroke-dasharray="10 8">
+            <line x1="0" y1="200" x2="150" y2="200"/>
+            <line x1="250" y1="200" x2="400" y2="200"/>
+            <line x1="200" y1="0" x2="200" y2="150"/>
+            <line x1="200" y1="250" x2="200" y2="400"/>
+          </g>
+          <g id="crosswalks" stroke="#55585d" stroke-width="3"></g>
+
+          <g id="head-N"></g>
+          <g id="head-S"></g>
+          <g id="head-E"></g>
+          <g id="head-W"></g>
+          <g id="ped-indicator"></g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--red)"></i>red</span>
+        <span><i style="background:var(--amber)"></i>yellow</span>
+        <span><i style="background:var(--green)"></i>green</span>
+        <span><i style="background:var(--info)"></i>walk</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Controller cabinet</h2>
+
+      <div class="cabinet">
+        <div class="cabinet-row">
+          <span class="cabinet-label">State</span>
+          <span class="cabinet-label" id="state-id-out">ID 0</span>
+        </div>
+        <div class="lcd" id="state-lcd">S_NS_G <span class="dim">— NS green / EW red</span></div>
+        <div class="cabinet-row" style="margin-top:10px;">
+          <span class="cabinet-label">Phase timer</span>
+          <span class="cabinet-label" id="timer-out">12.0 s</span>
+        </div>
+        <div class="timerbar"><div id="timer-fill"></div></div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-title">Demand inputs</div>
+        <div class="switch-row">
+          <div><label for="sw-vns">veh_ns</label><span class="desc">North-South loop sensor</span></div>
+          <input type="checkbox" class="toggle" id="sw-vns">
+        </div>
+        <div class="switch-row">
+          <div><label for="sw-vew">veh_ew</label><span class="desc">East-West loop sensor</span></div>
+          <input type="checkbox" class="toggle" id="sw-vew">
+        </div>
+        <div class="switch-row">
+          <div><label for="btn-ped">ped_btn</label><span class="desc">latches a WALK request</span></div>
+          <button class="btn" id="btn-ped" style="padding:6px 14px;">press</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-title">Pre-emption</div>
+        <div class="switch-row">
+          <div><label for="sw-emer">emergency</label><span class="desc">forces all-red, holds while on</span></div>
+          <input type="checkbox" class="toggle danger" id="sw-emer">
+        </div>
+        <div class="switch-row">
+          <div><label for="sw-night">night_mode</label><span class="desc">flashing amber / flashing red</span></div>
+          <input type="checkbox" class="toggle warn" id="sw-night">
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-title">Simulation speed</div>
+        <div class="speed-row">
+          <input type="range" id="speed" min="1" max="8" step="1" value="2">
+          <span id="speed-out">2x</span>
+        </div>
+      </div>
+
+      <button class="btn full primary" id="btn-reset" style="margin-top:6px;">rst_n — reset controller</button>
+    </div>
+
+  </div>
+
+  <div class="log panel">
+    <h2>Event log</h2>
+    <div class="log-body" id="log-body"></div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  // ---- timing parameters (seconds) — mirrors rtl/params.vh ----
+  const T = { GREEN_MIN: 12, YELLOW: 3, ALLRED: 1, WALK: 8, PED_CLEAR: 3 };
+
+  const S = {
+    NS_G:0, NS_Y:1, ALL_RED1:2, EW_G:3, EW_Y:4, ALL_RED2:5,
+    PED_WALK:6, PED_CLEAR:7, EMERG:8, NIGHT:9
+  };
+  const NAMES = {
+    0:['S_NS_G','NS green / EW red'], 1:['S_NS_Y','NS yellow / EW red'],
+    2:['S_ALL_RED1','all red (NS clear)'], 3:['S_EW_G','EW green / NS red'],
+    4:['S_EW_Y','EW yellow / NS red'], 5:['S_ALL_RED2','all red (EW clear)'],
+    6:['S_PED_WALK','WALK — all red'], 7:['S_PED_CLEAR',"DON'T WALK flashing"],
+    8:['S_EMERG_ALL_RED','emergency hold'], 9:['S_NIGHT_FLASH','flashing mode']
+  };
+
+  let state = S.NS_G, timeLeft = T.GREEN_MIN, pedLatched = false, blink = true;
+  let blinkAcc = 0;
+
+  const $ = id => document.getElementById(id);
+  const swVns = $('sw-vns'), swVew = $('sw-vew'), swEmer = $('sw-emer'), swNight = $('sw-night');
+  const btnPed = $('btn-ped'), btnReset = $('btn-reset'), speedEl = $('speed'), speedOut = $('speed-out');
+
+  function log(msg, flag){
+    const row = document.createElement('div');
+    if(flag) row.className = 'flag';
+    const t = new Date().toLocaleTimeString([], {hour12:false});
+    row.innerHTML = '<span>'+t+'</span>  '+msg;
+    const body = $('log-body');
+    body.appendChild(row);
+    while(body.children.length > 60) body.removeChild(body.firstChild);
+  }
+
+  function enter(next, dur){
+    state = next; timeLeft = dur;
+    log('-> '+NAMES[next][0]+' ('+dur+'s)');
+  }
+
+  function pulsePed(){
+    pedLatched = true;
+    log('ped_btn pressed — WALK request latched', true);
+  }
+  btnPed.addEventListener('click', pulsePed);
+
+  btnReset.addEventListener('click', () => {
+    swVns.checked = swVew.checked = swEmer.checked = swNight.checked = false;
+    pedLatched = false;
+    enter(S.NS_G, T.GREEN_MIN);
+    log('rst_n asserted — controller reset to S_NS_G', true);
+  });
+
+  speedEl.addEventListener('input', () => speedOut.textContent = speedEl.value + 'x');
+
+  // ---- FSM step, called once per simulated second ----
+  function step(){
+    const vns = swVns.checked, vew = swVew.checked;
+    const emer = swEmer.checked, night = swNight.checked;
+
+    if(emer && state !== S.EMERG){ enter(S.EMERG, 0); return; }
+    if(!emer && night && state !== S.NIGHT){ enter(S.NIGHT, 0); return; }
+    if(!emer && !night && (state === S.EMERG || state === S.NIGHT)){ enter(S.NS_G, T.GREEN_MIN); return; }
+    if(emer || night) return; // held by pre-emption
+
+    if(timeLeft > 0){ timeLeft -= 1; return; }
+
+    switch(state){
+      case S.NS_G:
+        if(pedLatched || vew) enter(S.NS_Y, T.YELLOW); else timeLeft = 0;
+        break;
+      case S.NS_Y: enter(S.ALL_RED1, T.ALLRED); break;
+      case S.ALL_RED1:
+        enter(pedLatched ? S.PED_WALK : S.EW_G, pedLatched ? T.WALK : T.GREEN_MIN);
+        break;
+      case S.EW_G:
+        if(pedLatched || vns) enter(S.EW_Y, T.YELLOW); else timeLeft = 0;
+        break;
+      case S.EW_Y: enter(S.ALL_RED2, T.ALLRED); break;
+      case S.ALL_RED2:
+        enter(pedLatched ? S.PED_WALK : S.NS_G, pedLatched ? T.WALK : T.GREEN_MIN);
+        break;
+      case S.PED_WALK: enter(S.PED_CLEAR, T.PED_CLEAR); break;
+      case S.PED_CLEAR:
+        pedLatched = false;
+        enter(S.NS_G, T.GREEN_MIN);
+        break;
+    }
+  }
+
+  function lamps(){
+    const o = {ns_g:0,ns_y:0,ns_r:0,ew_g:0,ew_y:0,ew_r:0,walk:0,dont:0};
+    switch(state){
+      case S.NS_G: o.ns_g=1; o.ew_r=1; o.dont=1; break;
+      case S.NS_Y: o.ns_y=1; o.ew_r=1; o.dont=1; break;
+      case S.ALL_RED1: case S.ALL_RED2: o.ns_r=1; o.ew_r=1; o.dont=1; break;
+      case S.EW_G: o.ew_g=1; o.ns_r=1; o.dont=1; break;
+      case S.EW_Y: o.ew_y=1; o.ns_r=1; o.dont=1; break;
+      case S.PED_WALK: o.ns_r=1; o.ew_r=1; o.walk=1; break;
+      case S.PED_CLEAR: o.ns_r=1; o.ew_r=1; o.dont=blink?1:0; break;
+      case S.EMERG: o.ns_r=1; o.ew_r=1; o.dont=1; break;
+      case S.NIGHT:
+        o.ns_y = blink?1:0; o.ew_r = blink?1:0; o.dont=1; break;
+    }
+    return o;
+  }
+
+  // ---- SVG signal heads ----
+  function headSVG(id, cx, cy, rot){
+    return '<g transform="translate('+cx+','+cy+') rotate('+rot+')">'+
+      '<rect x="-13" y="-34" width="26" height="68" rx="5" fill="#101214" stroke="#3a3e44"/>'+
+      '<circle id="'+id+'-r" cx="0" cy="-21" r="8" fill="var(--off)"/>'+
+      '<circle id="'+id+'-y" cx="0" cy="0" r="8" fill="var(--off)"/>'+
+      '<circle id="'+id+'-g" cx="0" cy="21" r="8" fill="var(--off)"/>'+
+      '</g>';
+  }
+  $('head-N').innerHTML = headSVG('N', 170, 70, 0);
+  $('head-S').innerHTML = headSVG('S', 230, 330, 180);
+  $('head-E').innerHTML = headSVG('E', 330, 170, 90);
+  $('head-W').innerHTML = headSVG('W', 70, 230, -90);
+  $('crosswalks').innerHTML =
+    '<line x1="160" y1="155" x2="240" y2="155"/><line x1="160" y1="245" x2="240" y2="245"/>'+
+    '<line x1="155" y1="160" x2="155" y2="240"/><line x1="245" y1="160" x2="245" y2="240"/>';
+  $('ped-indicator').innerHTML =
+    '<circle id="ped-dot" cx="200" cy="200" r="10" fill="var(--off)"/>';
+
+  function paint(){
+    const o = lamps();
+    const set = (id, on, color) => { const el = $(id); if(el) el.setAttribute('fill', on ? color : 'var(--off)'); };
+    // N and S heads show the NS aspect; E and W heads show the EW aspect
+    set('N-g', o.ns_g, 'var(--green)'); set('N-y', o.ns_y, 'var(--amber)'); set('N-r', o.ns_r, 'var(--red)');
+    set('S-g', o.ns_g, 'var(--green)'); set('S-y', o.ns_y, 'var(--amber)'); set('S-r', o.ns_r, 'var(--red)');
+    set('E-g', o.ew_g, 'var(--green)'); set('E-y', o.ew_y, 'var(--amber)'); set('E-r', o.ew_r, 'var(--red)');
+    set('W-g', o.ew_g, 'var(--green)'); set('W-y', o.ew_y, 'var(--amber)'); set('W-r', o.ew_r, 'var(--red)');
+    set('ped-dot', o.walk, 'var(--info)');
+
+    const [name, desc] = NAMES[state];
+    $('state-id-out').textContent = 'ID ' + state;
+    $('state-lcd').innerHTML = name + ' <span class="dim">— ' + desc + '</span>';
+
+    let total = T.GREEN_MIN;
+    if(state===S.NS_Y||state===S.EW_Y) total = T.YELLOW;
+    else if(state===S.ALL_RED1||state===S.ALL_RED2) total = T.ALLRED;
+    else if(state===S.PED_WALK) total = T.WALK;
+    else if(state===S.PED_CLEAR) total = T.PED_CLEAR;
+    else if(state===S.EMERG||state===S.NIGHT) total = 1;
+
+    $('timer-out').textContent = (state===S.EMERG ? 'HOLD' : state===S.NIGHT ? 'FLASH' : timeLeft.toFixed(1)+' s');
+    const pct = (state===S.EMERG||state===S.NIGHT) ? 100 : Math.max(0, 100*(1-timeLeft/total));
+    $('timer-fill').style.width = pct + '%';
+  }
+
+  let acc = 0;
+  setInterval(() => {
+    const speed = parseInt(speedEl.value, 10);
+    acc += 0.2 * speed;
+    blinkAcc += 0.2 * speed;
+    if(blinkAcc >= 0.5){ blink = !blink; blinkAcc = 0; }
+    if(acc >= 1){ acc -= 1; step(); }
+    paint();
+  }, 200);
+
+  enter(S.NS_G, T.GREEN_MIN);
+  log('controller initialized — state S_NS_G');
+  paint();
+})();
+</script>
+</body>
+</html>
